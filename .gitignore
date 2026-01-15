@@ -1,0 +1,27 @@
+# Fichiers et dossiers typiques à ignorer
+
+# Dépendances
+node_modules/
+__pycache__/
+venv/
+.venv/
+
+# Fichiers de build et de cache
+*.log
+dist/
+build/
+*.tgz
+*.tar.gz
+
+# Fichiers d'environnement (très important !)
+.env
+.env.local
+.env.*.local
+
+# Fichiers de l'OS
+.DS_Store
+Thumbs.db
+
+# Idéalement, on ignore aussi le volume Docker si il est monté localement
+# (à adapter selon votre configuration)
+# docker-data/
