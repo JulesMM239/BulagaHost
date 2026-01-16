@@ -1,0 +1,36 @@
+---
+deployment:
+  tasks:
+    # 0) Variables (adapte seulement le user et le dossier cible)
+    - export DEPLOYPATH=/home/$USER/public_html/bulagahost
+    - export BACKENDPATH=$DEPLOYPATH/backend
+    - export FRONTENDPATH=$DEPLOYPATH/frontend
+
+    # 1) Créer dossiers cibles
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/mkdir -p $BACKENDPATH
+    - /bin/mkdir -p $FRONTENDPATH
+
+    # 2) Déployer les fichiers (rsync = propre, rapide, sans garbage)
+    # --delete : supprime les fichiers retirés du repo
+    - /usr/bin/rsync -a --delete backend/ $BACKENDPATH/
+    - /usr/bin/rsync -a --delete frontend/ $FRONTENDPATH/
+
+    # 3) Backend Python : installer dépendances (si venv géré par cPanel)
+    # NOTE: sur cPanel, l'environnement Python App peut être ailleurs.
+    # Si tu as un venv déjà créé, remplace VENVPATH par le bon chemin.
+    - export VENVPATH=/home/$USER/virtualenv/bulagahost_backend/3.11
+    - if [ -d "$VENVPATH" ]; then $VENVPATH/bin/pip install -r $BACKENDPATH/requirements.txt; fi
+
+    # 4) Frontend Node : install + build
+    # (Node App sur cPanel utilise souvent un NPM dans l’environnement, mais ça marche dans beaucoup de cas)
+    - cd $FRONTENDPATH && /usr/bin/npm install --omit=dev
+    - cd $FRONTENDPATH && /usr/bin/npm run build
+
+    # 5) Restart Passenger (Python) : touche le fichier restart si disponible
+    # Chemins possibles selon cPanel. On tente plusieurs emplacements.
+    - if [ -f "$BACKENDPATH/tmp/restart.txt" ]; then /usr/bin/touch $BACKENDPATH/tmp/restart.txt; fi
+    - if [ -f "$BACKENDPATH/passenger_wsgi.py" ]; then /usr/bin/touch $BACKENDPATH/passenger_wsgi.py; fi
+
+    # 6) (Optionnel) Restart Node (si Node app liée à un "restart.txt")
+    - if [ -f "$FRONTENDPATH/tmp/restart.txt" ]; then /usr/bin/touch $FRONTENDPATH/tmp/restart.txt; fi
